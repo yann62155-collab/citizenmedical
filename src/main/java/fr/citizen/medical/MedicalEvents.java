@@ -46,10 +46,10 @@ public final class MedicalEvents {
             if (Downed.isDowned(e.getEntity()) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true);
         });
         // A terre : aucune action
-        bus.addListener(PlayerInteractEvent.RightClickBlock.class, e -> { if (Downed.isDowned(e.getEntity())) e.setCanceled(true); });
-        bus.addListener(PlayerInteractEvent.RightClickItem.class, e -> { if (Downed.isDowned(e.getEntity())) e.setCanceled(true); });
-        bus.addListener(PlayerInteractEvent.LeftClickBlock.class, e -> { if (Downed.isDowned(e.getEntity())) e.setCanceled(true); });
-        bus.addListener(AttackEntityEvent.class, e -> { if (Downed.isDowned(e.getEntity())) e.setCanceled(true); });
+        bus.addListener(PlayerInteractEvent.RightClickBlock.class, e -> { if (blockedOrStand(e.getEntity())) e.setCanceled(true); });
+        bus.addListener(PlayerInteractEvent.RightClickItem.class, e -> { if (blockedOrStand(e.getEntity())) e.setCanceled(true); });
+        bus.addListener(PlayerInteractEvent.LeftClickBlock.class, e -> { if (blockedOrStand(e.getEntity())) e.setCanceled(true); });
+        bus.addListener(AttackEntityEvent.class, e -> { if (blockedOrStand(e.getEntity())) e.setCanceled(true); });
         // Seuls les medecins (ou OP) posent des lits d'hopital
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
             if (!e.getPlacedBlock().is(CitizenMedical.HOSPITAL_BED.get())) return;
@@ -95,6 +95,12 @@ public final class MedicalEvents {
             if (p != null && p.getServer() != null) p.getServer().execute(() -> DoctorSync.send(p));
         });
         bus.addListener(ServerStoppingEvent.class, e -> { Hospital.clearAll(); DoctorSync.clearAll(); });
+    }
+
+    /** A terre : action bloquee. Allonge sur un lit : le clic fait se lever (utile sur Bedrock). */
+    private static boolean blockedOrStand(Player p) {
+        if (Downed.isDowned(p)) return true;
+        return p instanceof ServerPlayer sp && Lying.standOnAction(sp);
     }
 
     // ------------------------------------------------------------------ apparition des blessures
@@ -146,7 +152,7 @@ public final class MedicalEvents {
 
     private static void onInteract(PlayerInteractEvent.EntityInteract e) {
         if (e.getLevel().isClientSide()) return;
-        if (Downed.isDowned(e.getEntity())) { e.setCanceled(true); return; }
+        if (blockedOrStand(e.getEntity())) { e.setCanceled(true); return; }
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
         if (!(e.getEntity() instanceof ServerPlayer doc) || !(e.getTarget() instanceof ServerPlayer target)) return;
         // porter un joueur a terre : accroupi + clic droit main vide (tout le monde)

@@ -18,7 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Allonge sur un lit d'hopital SANS passer par le sommeil vanilla : pas de point de reapparition enregistre,
  * pas de saut de nuit, pas de "lit trop loin / monstres a proximite". Simple pose allongee forcee.
- * Accroupi (Maj) = se lever.
+ * Se lever : Maj, saut, n'importe quel clic, /medical lever, ou automatiquement apres secondesLit
+ * (indispensable pour les joueurs Bedrock/Xbox via Geyser, qui ne peuvent pas toujours s'accroupir).
  */
 public final class Lying {
     private static final ResourceLocation STILL_ID = ResourceLocation.fromNamespaceAndPath(CitizenMedical.MOD_ID, "lying");
@@ -38,7 +39,8 @@ public final class Lying {
         LYING.put(p.getUUID(), new Spot(level, bed.immutable(), 0));
         p.setForcedPose(Pose.SLEEPING);
         still(p, true);
-        p.displayClientMessage(Component.literal("✚ Allongé sur le lit d'hôpital · accroupissez-vous (Maj) pour vous lever.").withStyle(ChatFormatting.AQUA), true);
+        p.displayClientMessage(Component.literal("✚ Allongé · pour vous lever : Maj, saut, clic, ou /medical lever (sinon automatique dans "
+                + Math.max(3, MedicalConfig.get().secondesLit) + " s)").withStyle(ChatFormatting.AQUA), true);
         Downed.broadcast(p.server);
     }
 
@@ -59,11 +61,22 @@ public final class Lying {
         LYING.put(p.getUUID(), new Spot(s.level(), s.bed(), age));
         boolean gone = p.level() != s.level() || !s.level().getBlockState(s.bed()).is(CitizenMedical.HOSPITAL_BED.get())
                 || p.blockPosition().distSqr(s.bed()) > 4 || !p.isAlive() || Downed.isDowned(p);
-        if (gone || (age > 10 && p.isShiftKeyDown())) {
+        int auto = Math.max(3, MedicalConfig.get().secondesLit) * 20;
+        // Se lever : Maj (PC), saut (Bedrock/Xbox : le saut fait monter le joueur), ou automatiquement.
+        boolean jumped = age > 10 && p.getY() > s.bed().getY() + 0.6 + 0.25;
+        if (gone || age >= auto || jumped || (age > 10 && p.isShiftKeyDown())) {
             stop(p);
             return;
         }
         if (p.getForcedPose() != Pose.SLEEPING) p.setForcedPose(Pose.SLEEPING);
+    }
+
+    /** Un clic (bloc, objet, entite) pendant qu'on est allonge = se lever. @return true si le joueur etait allonge */
+    public static boolean standOnAction(ServerPlayer p) {
+        Spot s = LYING.get(p.getUUID());
+        if (s == null || s.age() <= 10) return s != null;
+        stop(p);
+        return true;
     }
 
     public static void forget(UUID id) { LYING.remove(id); }

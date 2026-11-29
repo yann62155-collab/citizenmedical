@@ -53,6 +53,8 @@ public final class MedicalConfig {
         public boolean aTerreActif = true;
         /** Duree a terre avant le transport automatique a l'hopital (en pause pendant qu'on le porte). */
         public int secondesATerre = 90;
+        /** Duree max allonge sur un lit d'hopital avant de se relever tout seul (secondes). */
+        public int secondesLit = 10;
         /** Point d'hopital de secours si aucun lit d'hopital n'est pose (/medical hopital). */
         public boolean hopitalDefini = false;
         public String hopitalDimension = "minecraft:overworld";

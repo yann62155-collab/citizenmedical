@@ -33,6 +33,12 @@ public final class MedicalCommands {
                                         .executes(c -> wound(c, StringArgumentType.getString(c, "cause"))))))
                 .then(Commands.literal("guerir").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("joueur", EntityArgument.player()).executes(MedicalCommands::cure)))
+                .then(Commands.literal("lever").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    if (!Lying.isLying(p)) { p.sendSystemMessage(Component.literal("Vous n'êtes pas allongé.").withStyle(ChatFormatting.GRAY)); return 0; }
+                    Lying.stop(p);
+                    return 1;
+                }))
                 .then(Commands.literal("poser").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     if (Downed.carriedBy(p) == null) { p.sendSystemMessage(Component.literal("Vous ne portez personne.").withStyle(ChatFormatting.GRAY)); return 0; }
@@ -89,7 +95,7 @@ public final class MedicalCommands {
                 "Bandage : clic droit pour se bander, ou clic droit sur un joueur blessé",
                 "Médecin : touche Alt puis clic droit sur un joueur (ou accroupi + clic droit main vide)",
                 "À terre : accroupi + clic droit main vide pour porter, clic droit sur un lit d'hôpital pour l'y déposer, /medical poser",
-                "Lit d'hôpital : clic droit = santé à 100 %",
+                "Lit d'hôpital : clic droit = santé à 100 % · se lever : Maj, saut, clic ou /medical lever",
                 "OP : /medical blesser <joueur> [cause] · /medical guerir <joueur> · /medical relever <joueur> · /medical hopital · /medical recharger"};
         for (String l : lines) s.sendSystemMessage(Component.literal(l).withStyle(l.startsWith("✚") ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         return 1;
